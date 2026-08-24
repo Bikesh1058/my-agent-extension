@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Agent Console</title>
+  <!-- Google Fonts for premium typography: Lora (Serif) & Plus Jakarta Sans (Sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="./output.css">
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+    body {
+      max-width: 100%;
+    }
+    body.is-expanded {
+      min-width: 380px;
+      background: #090a0f;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter {
+      animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #232735; border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b3f54; }
+    
+    /* Markdown Styles */
+    .markdown-content p { margin-bottom: 0.6rem; }
+    .markdown-content p:last-child { margin-bottom: 0; }
+    .markdown-content code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: #1a1b26; padding: 0.15rem 0.3rem; border-radius: 4px; color: #a5b4fc; font-size: 0.9em; }
+    .markdown-content pre { background: #0b0c10; border: 1px solid #232735; border-radius: 8px; padding: 0.6rem; overflow-x: auto; margin-bottom: 0.6rem; }
+    .markdown-content pre code { background: transparent; padding: 0; border-radius: 0; color: #a5b4fc; font-size: 0.85em; }
+    .markdown-content ul, .markdown-content ol { padding-left: 1.25rem; margin-bottom: 0.6rem; }
+    .markdown-content ul { list-style-type: disc; }
+    .markdown-content ol { list-style-type: decimal; }
+    .markdown-content li { margin-bottom: 0.2rem; }
+    .markdown-content strong { color: #f8fafc; font-weight: 600; }
+    .scrollbar-none::-webkit-scrollbar { display: none; }
+    /* Collapsed sidebar: fixed strip on right edge only */
+    #collapsedSidebar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 48px;
+      height: 100%;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body id="extensionBody" class="is-expanded text-[#e2e8f0] font-sans flex select-none antialiased h-full w-full">
+  
+  <!-- Main Premium Glass Container (Expanded) -->
+  <div id="mainContainer" class="flex-1 h-full bg-brand-card-dark/95 border-l border-[#232735]/80 p-4 pb-3.5 flex flex-col overflow-hidden animate-enter">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-[#232735]/60 flex-shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-xl bg-brand-accent/10 border border-brand-accent/20 flex items-center justify-center text-brand-accent shadow-inner">
+          <i class="fa-solid fa-sparkles text-xs animate-pulse"></i>
+        </div>
+        <div>
+          <h3 class="font-serif font-bold text-xs tracking-tight text-[#f8fafc]">AI Agent Console</h3>
+          <p class="text-[9px] font-medium text-[#94a3b8]">Gemini 3.6 • Connected</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center space-x-1.5">
+        <!-- New Chat Button -->
+        <button id="newChatBtn" title="New Chat" class="px-2.5 py-1.5 text-[#94a3b8] hover:text-[#f8fafc] bg-[#1a1c24] hover:bg-[#232735] border border-[#2e3344]/60 rounded-xl text-[10px] transition-all duration-200 cursor-pointer flex items-center gap-1">
+          <i class="fa-solid fa-plus"></i> <span class="hidden xs:inline">New</span>
+        </button>
+        <!-- History Toggle -->
+        <button id="toggleHistoryBtn" title="Toggle History" class="px-2.5 py-1.5 text-[#94a3b8] hover:text-[#f8fafc] bg-[#1a1c24] hover:bg-[#232735] border border-[#2e3344]/60 rounded-xl text-[10px] transition-all duration-200 cursor-pointer flex items-center gap-1.5">
+          <i class="fa-solid fa-clock-rotate-left"></i> <span id="historyBtnText">History</span>
+        </button>
+        <!-- Minimize Button -->
+        <button id="minimizeBtn" title="Minimize" class="p-1.5 text-[#94a3b8] hover:text-brand-accent bg-[#1a1c24] hover:bg-[#232735] border border-[#2e3344]/60 rounded-xl transition-all duration-200 cursor-pointer">
+          <i class="fa-solid fa-minus text-[10px]"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Workspace View -->
+    <div id="activeView" class="flex-1 flex flex-col justify-between min-h-0 space-y-3">
+      
+      <!-- Response Output Box (Top/Scrolling Stream) -->
+      <div class="relative flex-1 min-h-0 flex flex-col">
+        <div id="output" class="p-3.5 bg-[#0b0c10]/80 border border-[#232735]/60 rounded-xl flex-1 overflow-y-auto break-words space-y-4 selection:bg-brand-accent/30 transition-all flex flex-col justify-start min-h-0">
+          
+          <!-- Chat Placeholder (visible when thread is empty) -->
+          <div id="chatPlaceholder" class="flex-1 flex flex-col items-center justify-center text-center p-4 space-y-3 my-auto animate-enter">
+            <div class="w-9 h-9 rounded-xl bg-brand-accent/10 border border-brand-accent/20 flex items-center justify-center text-brand-accent shadow-inner">
+              <i class="fa-solid fa-feather-pointed text-xs"></i>
+            </div>
+            <div>
+              <h4 class="font-serif font-bold text-xs text-[#f8fafc]">How can I help you today?</h4>
+              <p class="text-[9px] text-[#64748b] max-w-[200px] mx-auto mt-1 leading-normal">Ask questions, request page summaries, or draft key text insights.</p>
+            </div>
+          </div>
+
+        </div>
+        
+        <!-- Action Row (floats over output area) -->
+        <div class="absolute bottom-3 right-3 flex items-center gap-1.5">
+          <button id="regenerateBtn" 
+            class="hidden px-2.5 py-1.5 bg-[#151720]/95 hover:bg-[#202330] text-[#e2e8f0] text-[10px] font-medium rounded-lg border border-[#2a2f42] backdrop-blur-md transition-all duration-150 cursor-pointer shadow-lg flex items-center gap-1">
+            <i class="fa-solid fa-arrows-rotate text-brand-accent"></i> Regenerate
+          </button>
+          <button id="copyBtn" 
+            class="hidden px-2.5 py-1.5 bg-[#151720]/95 hover:bg-[#202330] text-[#e2e8f0] text-[10px] font-medium rounded-lg border border-[#2a2f42] backdrop-blur-md transition-all duration-150 cursor-pointer shadow-lg flex items-center gap-1">
+            <i class="fa-regular fa-copy"></i> Copy
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Docked Area -->
+      <div class="flex-shrink-0 space-y-2">
+        <!-- Suggestion Pills -->
+        <div id="suggestionPills" class="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          <button class="pill-btn px-2.5 py-1 bg-[#151720]/80 hover:bg-[#202330] border border-[#2a2f42] rounded-lg text-[10px] text-[#cbd5e1] whitespace-nowrap cursor-pointer transition-all flex items-center gap-1">
+            <i class="fa-solid fa-align-left text-brand-accent"></i> Summarize Page
+          </button>
+          <button class="pill-btn px-2.5 py-1 bg-[#151720]/80 hover:bg-[#202330] border border-[#2a2f42] rounded-lg text-[10px] text-[#cbd5e1] whitespace-nowrap cursor-pointer transition-all flex items-center gap-1">
+            <i class="fa-solid fa-list-check text-brand-accent"></i> Key Takeaways
+          </button>
+          <button class="pill-btn px-2.5 py-1 bg-[#151720]/80 hover:bg-[#202330] border border-[#2a2f42] rounded-lg text-[10px] text-[#cbd5e1] whitespace-nowrap cursor-pointer transition-all flex items-center gap-1">
+            <i class="fa-solid fa-circle-question text-brand-accent"></i> Explain Page
+          </button>
+        </div>
+
+        <!-- Claude-style Nested Input Area (Bottom/Docked) -->
+        <div id="inputContainer" class="bg-[#0b0c10] border border-[#232735] focus-within:border-brand-accent/60 focus-within:ring-1 focus-within:ring-brand-accent/50 rounded-xl p-2.5 flex flex-col gap-2 transition-all duration-200">
+          <textarea id="promptInput" 
+            class="w-full h-14 text-xs bg-transparent text-[#e2e8f0] placeholder-[#64748b] resize-none focus:outline-none border-none p-0 leading-relaxed" 
+            placeholder="Ask your agent anything about this tab... (Enter to send, Shift + Enter for newline)"></textarea>
+          <div class="flex items-center justify-between border-t border-[#1a1c24] pt-2">
+            <div class="flex items-center gap-2">
+              <span id="charCount" class="text-[9px] font-medium text-[#64748b]">0 characters</span>
+            </div>
+            <div class="flex items-center">
+              <button id="sendBtn" 
+                class="py-1.5 px-3.5 bg-brand-accent hover:bg-brand-accent-hover text-white font-medium text-[10px] rounded-lg transition-all duration-150 cursor-pointer flex items-center gap-1 shadow-md shadow-brand-bg-dark/40">
+                <i class="fa-solid fa-paper-plane text-[9px]"></i> Send
+              </button>
+              <button id="stopBtn" 
+                class="hidden py-1.5 px-3.5 bg-red-600 hover:bg-red-500 text-white font-medium text-[10px] rounded-lg transition-all duration-150 cursor-pointer flex items-center gap-1 shadow-md shadow-brand-bg-dark/40">
+                <i class="fa-solid fa-stop text-[9px]"></i> Stop
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+    </div>
+
+    <!-- History Log View -->
+    <div id="historyView" class="space-y-3.5 flex-1 flex flex-col hidden animate-enter overflow-y-auto min-h-0">
+      <div class="flex items-center justify-between pb-1 flex-shrink-0">
+        <span class="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider font-sans">Past Interactions</span>
+        <button id="clearHistoryBtn" class="text-[10px] font-medium text-red-400 hover:text-red-300 transition-colors cursor-pointer flex items-center gap-1">
+          <i class="fa-solid fa-trash-can text-[9px]"></i> Clear History
+        </button>
+      </div>
+      <div id="historyList" class="space-y-2.5 flex-1 overflow-y-auto">
+        <!-- Dynamically injected items -->
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Collapsed Sidebar Strip: fixed to right edge, only icons visible, page shows through -->
+  <div id="collapsedSidebar" class="hidden bg-brand-card-dark/95 border-l border-[#232735]/80 flex flex-col items-center pt-3 pb-4 space-y-2">
+    <!-- Expand Button -->
+    <button id="sidebarExpandBtn" title="Expand Sidebar" class="w-8 h-8 flex items-center justify-center text-[#94a3b8] hover:text-[#f8fafc] bg-[#1a1c24] hover:bg-[#232735] border border-[#2e3344]/60 rounded-xl transition-all duration-200 cursor-pointer">
+      <i class="fa-solid fa-chevron-right text-xs"></i>
+    </button>
+    
+    <!-- Divider -->
+    <div class="w-6 border-b border-[#232735]/60 !mt-2 !mb-1"></div>
+    
+    <!-- Quick Indicator Icons (Decorative & Interactive) -->
+    <div class="flex flex-col items-center space-y-2">
+      <div title="AI Assistant Active" class="w-7 h-7 rounded-lg bg-brand-accent/10 flex items-center justify-center text-brand-accent text-[10px]">
+        <i class="fa-solid fa-sparkles animate-pulse"></i>
+      </div>
+      <button id="sidebarNewChatBtn" title="Start New Chat" class="w-7 h-7 rounded-lg bg-[#1a1c24] hover:bg-[#232735] border border-[#2e3344]/40 flex items-center justify-center text-[#94a3b8] hover:text-[#f8fafc] text-[10px] cursor-pointer transition-colors">
+        <i class="fa-solid fa-plus"></i>
+      </button>
+      <button id="sidebarHistoryBtn" title="View History Log" class="w-7 h-7 rounded-lg bg-[#1a1c24] hover:bg-[#232735] border border-[#2e3344]/40 flex items-center justify-center text-[#94a3b8] hover:text-[#f8fafc] text-[10px] cursor-pointer transition-colors">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+      </button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
